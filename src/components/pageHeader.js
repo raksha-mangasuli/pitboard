@@ -1,8 +1,12 @@
 import { esc } from '../utils/dom.js';
 import { icon } from '../assets/art.js';
 
-export function pageHeader(title, subtitle = '') {
-  return `<header class="page-head"><h1>${esc(title)}</h1>${subtitle ? `<p class="muted">${esc(subtitle)}</p>` : ''}</header>`;
+/** Page title with an optional subtitle and an optional control (markup) on the right, such as the season chip. */
+export function pageHeader(title, subtitle = '', action = '') {
+  return `<header class="page-head">
+    <div class="page-head__text"><h1>${esc(title)}</h1>${subtitle ? `<p class="muted">${esc(subtitle)}</p>` : ''}</div>
+    ${action}
+  </header>`;
 }
 
 export function backLink(href, label) {

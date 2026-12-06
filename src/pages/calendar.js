@@ -1,11 +1,12 @@
-import { RACES, nextRaceIndex } from '../data/races.js';
-import { SEASON_LABEL } from '../config.js';
+import { racesOf, nextRaceIndex, seasonRounds, seasonStatus } from '../data/races.js';
 import { pageHeader } from '../components/pageHeader.js';
 import { segmented, onSegment } from '../components/segmented.js';
 import { raceCard, compactRow } from '../components/raceRow.js';
-import { EARLIER_RACES } from '../data/earlier.js';
+import { seasonChip, seasonSheet, wireSeasonPicker } from '../components/seasonPicker.js';
+import { earlierOf } from '../data/earlier.js';
 import { icon } from '../assets/art.js';
-import { getState } from '../services/store.js';
+import { getSeason, setSeason } from '../services/season.js';
+import { loadWinners } from '../services/results.js';
 
 /** iOS menu names in the visitor's language, so the steps match what their phone shows. */
 const MENU = (navigator.language || '').toLowerCase().startsWith('de')
@@ -46,38 +47,73 @@ function alertsCard(count) {
 }
 
 /** Rounds without art, newest first, as slim rows in one card (Past tab). */
-function earlierMarkup() {
-  const rows = EARLIER_RACES.slice().reverse().map(compactRow).join('');
-  return `<div class="sgroup"><b>Earlier this season</b><span>${EARLIER_RACES.length}</span></div>
+function earlierMarkup(rounds) {
+  if (!rounds.length) return '';
+  const rows = rounds.slice().reverse().map(compactRow).join('');
+  return `<div class="sgroup"><b>Earlier this season</b><span>${rounds.length}</span></div>
     <div class="card list">${rows}</div>`;
 }
 
 export function calendarPage() {
   const el = document.createElement('div');
   el.className = 'page';
-  let tab = 'upcoming';
+  let year = getSeason();
+  let tab = null;
+  let winners = null;
+  let stale = false;
+
+  function loadWinnersFor(forYear) {
+    winners = null;
+    if (seasonStatus(forYear) === 'upcoming') return;
+    loadWinners(forYear).then((found) => {
+      if (forYear !== year) return;
+      winners = found;
+      // A re-render would close an open season sheet, so wait until it closes.
+      if (el.querySelector('dialog[open]')) stale = true;
+      else render();
+    });
+  }
+
+  function switchSeason(next) {
+    year = next;
+    setSeason(next);
+    tab = null;
+    loadWinnersFor(next);
+    render();
+  }
 
   function render() {
+    stale = false;
     const now = Date.now();
-    const next = nextRaceIndex(now);
-    const upcoming = next >= 0 ? RACES.slice(next) : [];
-    const past = (next >= 0 ? RACES.slice(0, next) : RACES).slice().reverse();
-    const lastRound = Number(getState().last.round);
+    const races = racesOf(year);
+    const next = nextRaceIndex(races, now);
+    const upcoming = next >= 0 ? races.slice(next) : [];
+    const past = (next >= 0 ? races.slice(0, next) : races).slice().reverse();
+    const earlier = earlierOf(year);
+    const finished = seasonStatus(year, now) === 'complete';
+    tab ??= upcoming.length ? 'upcoming' : 'past';
     const cards = tab === 'upcoming'
-      ? upcoming.map((r, i) => raceCard(r, { now, isNext: i === 0, href: `#/race/${r.round}` }))
-      : past.map((r) => raceCard(r, { now, past: true, href: r.round === lastRound ? `#/result/${r.round}` : `#/race/${r.round}` }));
-    el.innerHTML = `${pageHeader('Calendar', `${SEASON_LABEL} season · ${upcoming.length} ${upcoming.length === 1 ? 'race' : 'races'} left`)}
+      ? upcoming.map((r, i) => raceCard(r, { now, isNext: i === 0, href: `#/race/${year}/${r.round}` }))
+      : past.map((r) => raceCard(r, { now, past: true, href: `#/result/${year}/${r.round}`, winner: winners?.[r.round] }));
+    const subtitle = finished
+      ? `${year} season  ·  ${seasonRounds(year)} races, finished`
+      : `${year} season  ·  ${upcoming.length} ${upcoming.length === 1 ? 'race' : 'races'} left`;
+    el.innerHTML = `${pageHeader('Calendar', subtitle, seasonChip(year))}
       ${segmented([{ id: 'upcoming', label: 'Upcoming' }, { id: 'past', label: 'Past' }], tab, 'Calendar filter')}
       <div class="stack">${cards.join('') || '<p class="muted">Nothing here yet.</p>'}</div>
-      ${tab === 'past' ? earlierMarkup() : ''}
+      ${tab === 'past' ? earlierMarkup(earlier) : ''}
       ${tab === 'upcoming' && upcoming.length
         ? (alertsHidden() ? '<button type="button" class="link alerts__restore" data-restore>Show calendar alerts</button>' : alertsCard(upcoming.length))
-        : ''}`;
+        : ''}
+      ${seasonSheet(year)}`;
     onSegment(el, (id) => { tab = id; render(); });
+    wireSeasonPicker(el, switchSeason);
+    el.querySelector('[data-season-sheet]').addEventListener('close', () => { if (stale) render(); });
     el.querySelector('[data-dismiss]')?.addEventListener('click', () => { setAlertsHidden(true); render(); });
     el.querySelector('[data-restore]')?.addEventListener('click', () => { setAlertsHidden(false); render(); });
   }
 
+  loadWinnersFor(year);
   render();
   return { el };
 }

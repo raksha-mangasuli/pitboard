@@ -1,9 +1,11 @@
 import { esc } from '../utils/dom.js';
 import { findRace } from '../data/races.js';
 import { backLink } from '../components/pageHeader.js';
-import { raceIcon } from '../components/raceIcon.js';
+import { raceIcon, raceVars } from '../components/raceIcon.js';
 import { teamTag, teamColourVar } from '../components/teamTag.js';
-import { getState, subscribe, ensureLoaded } from '../services/store.js';
+import { getState } from '../services/store.js';
+import { loadResult } from '../services/results.js';
+import { setSeason } from '../services/season.js';
 
 const CLASSIFICATION_LIMIT = 10;
 /** Podium columns left to right: P2, P1, P3 with step heights in px. */
@@ -32,38 +34,53 @@ function rowMarkup(r) {
   </div>`;
 }
 
-export function raceResultPage({ round }) {
-  ensureLoaded();
+export function raceResultPage({ year = '2026', round }) {
   const el = document.createElement('div');
   el.className = 'page';
   let showAll = false;
+  let destroyed = false;
+  /** undefined while loading, null when not available */
+  let result;
+  const seeded = getState(year).last;
+  if (seeded && String(seeded.round) === String(round)) result = seeded;
+  setSeason(year);
+  const race = findRace(year, round);
 
   function render() {
-    const { last } = getState();
-    if (String(last.round) !== String(round)) {
-      el.innerHTML = `${backLink('#/calendar', 'Calendar')}<p class="muted">Results for round ${esc(round)} are not available in the app yet. Only the most recent race is loaded.</p>`;
+    const back = backLink('#/calendar', 'Calendar');
+    if (result === undefined) {
+      el.innerHTML = `${back}<p class="muted">Loading the result...</p>`;
       return;
     }
-    const race = findRace(last.round);
-    const shown = showAll ? last.list : last.list.slice(0, CLASSIFICATION_LIMIT);
-    el.style.cssText = race ? `--c:var(${race.c});--c2:var(${race.c2})` : '';
-    el.innerHTML = `${backLink('#/calendar', 'Calendar')}
+    if (result === null || !result.list.length) {
+      el.innerHTML = `${back}<p class="muted">The result for round ${esc(round)} is not available right now. Try again later.</p>`;
+      return;
+    }
+    const shown = showAll ? result.list : result.list.slice(0, CLASSIFICATION_LIMIT);
+    el.style.cssText = race ? raceVars(race) : '';
+    el.innerHTML = `${back}
       <div class="title-row">
         <div class="title-row__text">
-          <span class="eyebrow">Round ${esc(last.round)} · Result</span>
-          <h1>${esc(last.name)}</h1>
+          <span class="eyebrow">Round ${esc(result.round)} · ${esc(year)} · Result</span>
+          <h1>${esc(result.name)}</h1>
           ${race ? `<p class="muted">${esc(race.circuit)}, ${esc(race.place)}</p>` : ''}
         </div>
         ${race ? raceIcon(race, 'lg') : ''}
       </div>
-      <div class="podium">${podiumMarkup(last.list)}</div>
-      <section class="section"><div class="section__head"><h2>Classification</h2><span class="muted small">${last.list.length} drivers</span></div>
+      <div class="podium">${podiumMarkup(result.list)}</div>
+      <section class="section"><div class="section__head"><h2>Classification</h2><span class="muted small">${result.list.length} drivers</span></div>
         <div class="card list">${shown.map(rowMarkup).join('')}</div></section>
-      ${last.list.length > CLASSIFICATION_LIMIT ? `<button type="button" class="btn btn--ghost" data-more>${showAll ? `Show top ${CLASSIFICATION_LIMIT}` : `Show full classification (${last.list.length})`}</button>` : ''}`;
+      ${result.list.length > CLASSIFICATION_LIMIT ? `<button type="button" class="btn btn--ghost" data-more>${showAll ? `Show top ${CLASSIFICATION_LIMIT}` : `Show full classification (${result.list.length})`}</button>` : ''}`;
     el.querySelector('[data-more]')?.addEventListener('click', () => { showAll = !showAll; render(); });
   }
 
   render();
-  const unsubscribe = subscribe(render);
-  return { el, destroy: unsubscribe };
+  if (result === undefined) {
+    loadResult(year, round).then((value) => {
+      if (destroyed) return;
+      result = value;
+      render();
+    });
+  }
+  return { el, destroy: () => { destroyed = true; } };
 }

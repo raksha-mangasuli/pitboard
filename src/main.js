@@ -20,8 +20,8 @@ const routes = [
   { pattern: /^\/$/, tab: 'home', page: homePage },
   { pattern: /^\/standings$/, tab: 'standings', page: standingsPage },
   { pattern: /^\/calendar$/, tab: 'calendar', page: calendarPage },
-  { pattern: /^\/race\/(?<round>\d+)$/, tab: 'calendar', page: raceDetailPage },
-  { pattern: /^\/result\/(?<round>\d+)$/, tab: 'calendar', page: raceResultPage },
+  { pattern: /^\/race\/(?:(?<year>\d{4})\/)?(?<round>\d+)$/, tab: 'calendar', page: raceDetailPage },
+  { pattern: /^\/result\/(?:(?<year>\d{4})\/)?(?<round>\d+)$/, tab: 'calendar', page: raceResultPage },
 ];
 
 function notFound() {
