@@ -21,3 +21,6 @@ export const EARLIER_RACES = [
   { round: 15, name: 'Azerbaijan Grand Prix', place: 'Baku', race: '2026-09-26T11:00:00Z' },
   { round: 16, name: 'Bahrain Grand Prix', place: 'Kuala Lumpur', race: '2026-10-04T07:00:00Z' },
 ];
+
+/** Slim rows for the rounds a season keeps outside the full schedule (only 2026 has any). */
+export const earlierOf = (year) => (year === '2026' ? EARLIER_RACES : []);
