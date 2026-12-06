@@ -49,3 +49,8 @@ export function splitDuration(totalSeconds) {
     s: pad2(s % 60),
   };
 }
+
+/** Day and short month in the device's time zone, e.g. "14 Mar". */
+export function shortDate(iso) {
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
+}
