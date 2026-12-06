@@ -22,6 +22,9 @@
   --c-green: #8BCB78; --c-teal: #4FBBCB; --c-slate: #97A3BD; --c-gray: #B3B7BE;
   --on-c: #2B2926;
 
+  /* Champions card: a deep plum that reads the same in light and dark */
+  --champ-bg: #3B2147; --champ-on: #F6EDF2; --champ-pin: #F7A8B8;
+
   --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Spacing scale, radii */

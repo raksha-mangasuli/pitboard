@@ -1,8 +1,8 @@
 import { TRACKS } from '../data/tracks.js';
 
-/** Circuit outline for a race round, or an empty string when none has been generated. */
-export function trackShape(round, label) {
-  const t = TRACKS[round];
+/** Circuit outline for a circuit key (race.art), or an empty string when none has been generated. */
+export function trackShape(key, label) {
+  const t = TRACKS[key];
   if (!t) return '';
   const [x, y] = t.start;
   const [nx, ny] = t.d.match(/L(-?[\d.]+) (-?[\d.]+)/).slice(1).map(Number);
@@ -16,4 +16,4 @@ export function trackShape(round, label) {
   </svg>`;
 }
 
-export const hasTrack = (round) => Boolean(TRACKS[round]);
+export const hasTrack = (key) => Boolean(TRACKS[key]);

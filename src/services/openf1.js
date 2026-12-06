@@ -1,4 +1,4 @@
-import { OPENF1_BASE, SEASON_LABEL } from '../config.js';
+import { OPENF1_BASE } from '../config.js';
 import { fetchJson } from './api.js';
 
 /**
@@ -36,20 +36,22 @@ const byPosition = (a, b) => a.position_current - b.position_current;
 const MAX_LOOKBACK = 3;
 const MAX_LOOKUPS = 4;
 
-/** The season's race sessions, fetched once. A failed fetch is forgotten so a retry can try again. */
-let sessionsOnce;
-function raceSessions() {
+/** A season's race sessions, fetched once per season. A failed fetch is forgotten so a retry can try again. */
+const sessionsByYear = new Map();
+function raceSessions(year) {
   // Cancelled races (Bahrain and Saudi Arabia in 2026) stay in the list but never happened, so they must not count as rounds.
-  sessionsOnce ??= get(`sessions?session_name=Race&year=${SEASON_LABEL}`).then((all) => all.filter((s) => !s.is_cancelled)).catch((err) => {
-    sessionsOnce = undefined;
-    throw err;
-  });
-  return sessionsOnce;
+  if (!sessionsByYear.has(year)) {
+    sessionsByYear.set(year, get(`sessions?session_name=Race&year=${year}`).then((all) => all.filter((s) => !s.is_cancelled)).catch((err) => {
+      sessionsByYear.delete(year);
+      throw err;
+    }));
+  }
+  return sessionsByYear.get(year);
 }
 
 /** Latest finished race of the season, plus the sessions before it (newest first). */
-async function finishedRaces() {
-  const sessions = await raceSessions();
+async function finishedRaces(year) {
+  const sessions = await raceSessions(year);
   const done = sessions
     .filter((s) => Date.parse(s.date_end) < Date.now())
     .sort((a, b) => Date.parse(b.date_end) - Date.parse(a.date_end));
@@ -84,12 +86,12 @@ const MIN_ENTRY_LIST = 10;
  * Three-letter codes of the drivers who are racing now: the entry list of the next race,
  * or of the latest finished race while the next list is not published yet.
  */
-export async function fetchActiveDrivers() {
-  const sessions = await raceSessions();
+export async function fetchActiveDrivers(year) {
+  const sessions = await raceSessions(year);
   const upcoming = sessions
     .filter((s) => Date.parse(s.date_end) >= Date.now())
     .sort((a, b) => Date.parse(a.date_start) - Date.parse(b.date_start));
-  const latest = await finishedRaces().catch(() => []);
+  const latest = await finishedRaces(year).catch(() => []);
   for (const race of [upcoming[0], latest[0]].filter(Boolean)) {
     const list = await get(`drivers?session_key=${race.session_key}`);
     if (list.length >= MIN_ENTRY_LIST) return list.map((d) => d.name_acronym).filter(Boolean);
@@ -97,8 +99,8 @@ export async function fetchActiveDrivers() {
   throw new Error('no entry list available');
 }
 
-export async function fetchOpenF1Standings() {
-  const races = await finishedRaces();
+export async function fetchOpenF1Standings(year) {
+  const races = await finishedRaces(year);
   const key = races[0].session_key;
   const round = String(races.length);
 

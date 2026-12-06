@@ -14,6 +14,7 @@
 
 .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--s4); border-radius: 14px; font-weight: 600; font-size: 16px; border: 1px solid transparent; cursor: pointer; background: none; }
 .btn--primary { background: var(--accent-strong); color: #fff; }
+.btn--soft { display: inline-flex; min-height: 40px; padding: 0 18px; border-radius: var(--r-md); background: var(--raised); color: var(--fg); font-weight: 500; font-size: 13px; }
 .btn--ghost { border-color: var(--line-strong); color: var(--fg2); font-weight: 500; font-size: 15px; min-height: 44px; }
 
 .link { color: var(--accent-text); font-weight: 500; font-size: 14px; }
@@ -74,3 +75,34 @@
 .section { display: flex; flex-direction: column; gap: 10px; }
 .section__head { display: flex; align-items: center; justify-content: space-between; }
 .section__head h2 { font-size: 20px; font-weight: 600; }
+
+/* Season chip in the page header */
+.season-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 10px 0 12px; border: 0; border-radius: 999px; background: var(--raised); color: var(--fg); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.season-chip .ico { width: 14px; height: 14px; }
+
+/* Season sheet: a native <dialog> pinned to the bottom edge */
+.sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: 520px; margin: 0 auto; padding: 0; border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--card); color: var(--fg); }
+.sheet::backdrop { background: rgb(26 23 20 / .42); }
+.sheet__body { display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); padding: 10px var(--s4) 34px; }
+.sheet__body h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.sheet__grab { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.sheet__row { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: 14px var(--s4); border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sheet__row[aria-pressed="true"] { background: var(--raised); border-color: transparent; }
+.sheet__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sheet__text b { font-size: 20px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.sheet__check { flex: none; width: 20px; height: 20px; color: var(--accent-strong); }
+.sheet__foot { text-align: center; }
+
+/* Champions card (Standings of a finished season) */
+.champ { display: flex; flex-direction: column; gap: var(--s3); padding: 18px; border-radius: 20px; background: var(--champ-bg); color: var(--champ-on); }
+.champ__row { display: flex; flex-direction: column; gap: 2px; }
+.champ__row--team { padding-top: var(--s3); border-top: 1px solid color-mix(in srgb, var(--champ-on) 20%, transparent); }
+.champ__eyebrow { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 12px; color: var(--champ-pin); }
+.champ__driver { font-size: 28px; font-weight: 600; line-height: 32px; letter-spacing: -.005em; }
+.champ__sub { font-size: 14px; line-height: 18px; color: color-mix(in srgb, var(--champ-on) 80%, transparent); }
+.champ__team { font-size: 16px; font-weight: 600; line-height: 20px; }
+
+/* Empty state card */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px var(--s5) var(--s6); text-align: center; border-radius: var(--r-lg); }
+.empty h2 { font-size: 16px; font-weight: 600; line-height: 20px; }
+.empty p { font-size: 14px; line-height: 18px; }

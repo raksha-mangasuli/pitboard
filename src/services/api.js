@@ -23,7 +23,7 @@ export async function fetchJsonWithRetry(path) {
   }
 }
 
-const codeOf =(driver) => driver.code || String(driver.familyName).slice(0, 3).toUpperCase();
+export const codeOf = (driver) => driver.code || String(driver.familyName).slice(0, 3).toUpperCase();
 
 export function parseDrivers(json) {
   const list = json.MRData.StandingsTable.StandingsLists[0];
@@ -77,4 +77,14 @@ export function parseLastRace(json) {
       pts: Number(r.points),
     })),
   };
+}
+
+/** Winner of every race in a season, from `{year}/results/1.json`: { [round]: { code, given, family, cid } }. */
+export function parseWinners(json) {
+  const winners = {};
+  for (const race of json.MRData.RaceTable.Races) {
+    const r = race.Results?.[0];
+    if (r) winners[race.round] = { code: codeOf(r.Driver), given: r.Driver.givenName, family: r.Driver.familyName, cid: r.Constructor?.constructorId };
+  }
+  return winners;
 }

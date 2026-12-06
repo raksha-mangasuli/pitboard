@@ -3,11 +3,11 @@ import { icon } from '../assets/art.js';
 import { raceIcon, raceVars } from './raceIcon.js';
 import { formatInstant, daysUntil, dateBadge } from '../utils/time.js';
 
-/** Calendar card: icon, round, name, date and a status chip. */
-export function raceCard(race, { now, isNext = false, past = false, href }) {
+/** Calendar card: icon, round, name, date and a status chip. A finished race shows its winner when known. */
+export function raceCard(race, { now, isNext = false, past = false, href, winner = null }) {
   const date = formatInstant(race.race);
   let chip;
-  if (past) chip = '<span class="chip">Result</span>';
+  if (past) chip = `<span class="chip">${winner ? `P1 ${esc(winner.code)}` : 'Result'}</span>`;
   else if (isNext) chip = '<span class="chip chip--accent">Next</span>';
   else {
     const d = daysUntil(race.race, now);
@@ -39,7 +39,7 @@ export function compactRow(race) {
 export function raceListRow(race, now = Date.now()) {
   const badge = dateBadge(race.race);
   const d = daysUntil(race.race, now);
-  return `<a class="list-row" href="#/race/${race.round}" style="${raceVars(race)}">
+  return `<a class="list-row" href="#/race/${race.year}/${race.round}" style="${raceVars(race)}">
     ${raceIcon(race)}
     <span class="list-row__text">
       <span class="eyebrow eyebrow--accent">Round ${race.round}</span>
